@@ -13,3 +13,5 @@ include(${commonlib_SOURCE_DIR}/cmake/CommonLibSSE.cmake)
 
 add_commonlibsse_plugin(SKConsole SOURCES src/main.cpp)
 target_compile_features(SKConsole PRIVATE cxx_std_23)
+# CommonLib's generated plugin source includes REL/Relocation.h before the std headers it needs.
+target_precompile_headers(SKConsole PRIVATE "${commonlib_SOURCE_DIR}/include/SKSE/Impl/PCH.h")
