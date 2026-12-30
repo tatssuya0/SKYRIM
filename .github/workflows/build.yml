@@ -1,0 +1,19 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          git -C $env:VCPKG_INSTALLATION_ROOT fetch --unshallow 2>$null
+          git -C $env:VCPKG_INSTALLATION_ROOT fetch origin
+          cmake -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static
+          cmake --build build --config Release --target SKConsole
+          New-Item -ItemType Directory -Force out/SKSE/Plugins
+          Copy-Item build/Release/SKConsole.dll out/SKSE/Plugins/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SKConsole-mod
+          path: out
