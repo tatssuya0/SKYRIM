@@ -79,7 +79,7 @@ namespace
 		std::string         effect;
 	};
 
-	std::vector<Item> g_weapons, g_armors, g_jewelry;
+	std::vector<Item> g_weapons, g_armors, g_jewelry, g_potions;
 
 	std::string Lower(std::string a_text)
 	{
@@ -119,7 +119,13 @@ namespace
 				Collect(armor, jewelry ? g_jewelry : g_armors);
 			}
 		}
-		for (auto* list : { &g_weapons, &g_armors, &g_jewelry }) {
+		for (auto* potion : data->GetFormArray<RE::AlchemyItem>()) {
+			if (potion && !potion->IsFood() && potion->GetPlayable() && *potion->GetName()) {
+				const bool hasEffect = !potion->effects.empty() && potion->effects[0]->baseEffect;
+				g_potions.push_back({ potion, potion->GetName(), hasEffect ? potion->effects[0]->baseEffect->GetName() : "" });
+			}
+		}
+		for (auto* list : { &g_weapons, &g_armors, &g_jewelry, &g_potions }) {
 			std::ranges::sort(*list, {}, &Item::name);
 		}
 	}
@@ -220,7 +226,7 @@ namespace
 		ui::Separator();
 	}
 
-	void ItemTable(const std::vector<Item>& a_items, char (&a_search)[64])
+	void ItemTable(const std::vector<Item>& a_items, char (&a_search)[64], int a_count = 1)
 	{
 		ui::InputTextWithHint("##cari", "Cari nama atau efek...", a_search, sizeof(a_search));
 		const auto needle = Lower(a_search);
@@ -229,7 +235,7 @@ namespace
 			return;
 		}
 		ui::TableSetupColumn("Nama", ui::ImGuiTableColumnFlags_WidthStretch);
-		ui::TableSetupColumn("Efek enchant", ui::ImGuiTableColumnFlags_WidthStretch);
+		ui::TableSetupColumn("Efek", ui::ImGuiTableColumnFlags_WidthStretch);
 		ui::TableSetupColumn("", ui::ImGuiTableColumnFlags_WidthFixed, 60.0f);
 		for (std::size_t i = 0; i < a_items.size(); ++i) {
 			const auto& item = a_items[i];
@@ -243,8 +249,8 @@ namespace
 			ui::TableNextColumn();
 			ui::TextUnformatted(item.effect.c_str());
 			ui::TableNextColumn();
-			if (ui::Button("+1")) {
-				Give(item.object);
+			if (ui::Button(std::format("+{}", a_count).c_str())) {
+				Give(item.object, a_count);
 			}
 			ui::PopID();
 		}
@@ -323,7 +329,7 @@ namespace
 
 	void __stdcall Render()
 	{
-		static char weaponSearch[64]{}, armorSearch[64]{}, jewelrySearch[64]{};
+		static char weaponSearch[64]{}, armorSearch[64]{}, jewelrySearch[64]{}, potionSearch[64]{};
 
 		ui::PushStyleColor(ui::ImGuiCol_WindowBg, ui::ImVec4{ 0.07f, 0.07f, 0.08f, 0.96f });
 		ui::PushStyleColor(ui::ImGuiCol_Button, ui::ImVec4{ 0.16f, 0.36f, 0.40f, 1.0f });
@@ -337,6 +343,7 @@ namespace
 			Tab("Senjata", [] { LootButtons(kWeapons); ItemTable(g_weapons, weaponSearch); });
 			Tab("Armor", [] { LootButtons(kArmors); ItemTable(g_armors, armorSearch); });
 			Tab("Perhiasan", [] { ItemTable(g_jewelry, jewelrySearch); });
+			Tab("Potion", [] { ItemTable(g_potions, potionSearch, 10); });
 			Tab("Bahan", MaterialsTab);
 			Tab("Gold", GoldTab);
 			ui::EndTabBar();
